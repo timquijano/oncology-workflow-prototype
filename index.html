@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Onkora — Clinical Decision Support</title>
+<meta name="description" content="Clickable prototype of a five-stage AI-assisted oncology workflow: Dokumente → Patientenprofil → Therapieempfehlung → Tumorkonferenz → Kostenübernahme." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --surface-alt: #fafaf8;
+    --border: #e5e5e0;
+    --border-strong: #d4d4cc;
+    --ink: #1a1a1a;
+    --ink-soft: #555555;
+    --ink-muted: #888888;
+    --accent: #0a5e5c;
+    --accent-soft: #e6f0ef;
+    --accent-ink: #083f3e;
+    --warn: #a06b00;
+    --warn-soft: #fdf5e1;
+    --danger: #8a2a2a;
+    --ok: #2d6a4f;
+    --ok-soft: #e4efe9;
+    --study: #4a3a7a;
+    --study-soft: #ece7f5;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+    --radius: 6px;
+    --radius-lg: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+
+  /* ============ LAYOUT ============ */
+  .app {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 7px;
+    display: grid; place-items: center;
+    color: white;
+    font-family: "IBM Plex Serif", serif;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .logo-text {
+    display: flex; flex-direction: column;
+  }
+  .logo-text strong {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .logo-text span {
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+  .user-block {
+    padding: 10px 8px;
+    margin-bottom: 16px;
+  }
+  .user-block .name {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .user-block .role {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+  .nav {
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .nav-item {
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-item:hover { background: var(--surface-alt); color: var(--ink); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+  .nav-item svg { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.7; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 12px 8px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* ============ MAIN ============ */
+  .main {
+    display: flex; flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Patient header */
+  .patient-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .patient-name {
+    font-family: "IBM Plex Serif", serif;
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .patient-meta {
+    font-size: 13px;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .patient-meta .sep {
+    color: var(--border-strong);
+  }
+  .biomarker-row {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+    flex-wrap: wrap;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    border: 1px solid transparent;
+  }
+  .chip-pos { background: var(--ok-soft); color: var(--ok); border-color: #c8dcd0; }
+  .chip-mut { background: var(--warn-soft); color: var(--warn); border-color: #eedfb3; }
+  .chip-wt  { background: var(--bg); color: var(--ink-soft); border-color: var(--border-strong); }
+  .chip-stage { background: #fce8e8; color: var(--danger); border-color: #eecccc; }
+
+  /* Chevron bar */
+  .chevron-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chevron-bar::-webkit-scrollbar { display: none; }
+  .chevron {
+    position: relative;
+    padding: 14px 28px 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--ink-muted);
+    border: none;
+    background: none;
+    white-space: nowrap;
+    transition: color 0.15s, background 0.15s;
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .chevron:last-child { border-right: none; }
+  .chevron:hover:not(:disabled) { color: var(--ink); background: var(--surface-alt); }
+  .chevron.done { color: var(--ink-soft); }
+  .chevron.done .chevron-check {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .chevron.active {
+    color: var(--accent-ink);
+    font-weight: 600;
+    background: var(--accent-soft);
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: -1px;
+  }
+  .chevron.active .chevron-num {
+    background: var(--accent);
+    color: white;
+  }
+  .chevron-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: "IBM Plex Mono", monospace;
+  }
+
+  /* Main content area */
+  .content {
+    padding: 28px;
+    flex: 1;
+    overflow-y: auto;
+    max-width: 1100px;
+  }
+  .stage-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .stage-title {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .stage-sub {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+  .stage-actions {
+    display: flex; gap: 8px;
+  }
+  .btn {
+    padding: 7px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover { background: var(--surface-alt); border-color: var(--ink-muted); }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+  .btn svg { width: 13px; height: 13px; }
+
+  hr.rule {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0 24px;
+  }
+
+  /* AI callout */
+  .ai-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    margin-bottom: 10px;
+  }
+  .ai-note::before {
+    content: "";
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  /* ============ STAGE 1: DOKUMENTE ============ */
+  .doc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .doc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .doc-card.pending {
+    border-style: dashed;
+    background: var(--surface-alt);
+  }
+  .doc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .doc-type {
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .doc-source {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-family: "IBM Plex Mono", monospace;
+    letter-spacing: 0.02em;
+  }
+  .doc-status {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-weight: 500;
+  }
+  .doc-status.received { background: var(--ok-soft); color: var(--ok); }
+  .doc-status.extracted { background: var(--accent-soft); color: var(--accent-ink); }
+  .doc-status.waiting { background: var(--warn-soft); color: var(--warn); }
+  .doc-time {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .intake-summary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .stat-value {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .stat-sub { font-size: 11px; color: var(--ink-soft); }
+
+  /* ============ STAGE 2: PATIENTENPROFIL ============ */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .profile-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+  }
+  .profile-card h3 {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--ink);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .profile-card h3 .source {
+    font-size: 10px;
+    color: var(--ink-muted);
+    font-weight: 400;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .kv-list { display: flex; flex-direction: column; gap: 7px; }
+  .kv-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 10px;
+    font-size: 13px;
+    padding: 4px 0;
+    border-bottom: 1px dotted var(--border);
+  }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-key { color: var(--ink-soft); }
+  .kv-val { color: var(--ink); font-weight: 500; }
+  .kv-val code { font-family: "IBM Plex Mono", monospace; font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 3px; }
+
+  .ai-extracted {
+    border-left: 2px solid var(--accent);
+    padding-left: 8px;
+  }
+
+  /* ============ STAGE 3: THERAPIEEMPFEHLUNG ============ */
+  .rx-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .rx-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .rx-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+  .rx-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .rx-tag.recommended { background: var(--ok-soft); color: var(--ok); }
+  .rx-tag.alternative { background: var(--warn-soft); color: var(--warn); }
+  .rx-tag.study { background: var(--study-soft); color: var(--study); }
+  .rx-source {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-left: 8px;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .rx-title {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .rx-rationale {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 6px 0 12px;
+    max-width: 70ch;
+  }
+  .rx-metrics {
+    display: flex; gap: 28px;
+    padding: 10px 0;
+    margin: 8px 0 12px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .metric-label {
+    font-size: 10px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .metric-value {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .rx-alert {
+    display: flex; gap: 8px;
+    padding: 8px 12px;
+    background: var(--warn-soft);
+    border-radius: var(--radius);
+    font-size: 12px;
+    color: var(--warn);
+    margin-top: 6px;
+    align-items: flex-start;
+  }
+  .rx-alert::before {
+    content: "⚠";
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .rx-actions {
+    display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px;
+  }
+
+  /* ============ STAGE 4: TUMORKONFERENZ ============ */
+  .tk-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .tk-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+  }
+  .tk-form h3 {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .tk-form .form-sub {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-bottom: 16px;
+  }
+  .tk-field {
+    margin-bottom: 14px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .tk-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+  .tk-value {
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .tk-value.long { font-family: "IBM Plex Sans", sans-serif; line-height: 1.5; }
+  .tk-value.ai::before {
+    content: "↳ auto-generiert · ";
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+
+  .tk-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+  }
+  .tk-panel h3 {
+    font-family: "IBM Plex Serif", serif;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .tk-checklist {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .tk-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--surface-alt);
+    border-radius: var(--radius);
+    font-size: 13px;
+  }
+  .tk-check-icon {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--ok-soft);
+    color: var(--ok);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-size: 11px;
+  }
+  .tk-check-text { flex: 1; }
+  .tk-check-text strong { display: block; font-weight: 600; }
+  .tk-check-text span { font-size: 11px; color: var(--ink-muted); }
+
+  /* ============ STAGE 5: KOSTENÜBERNAHME ============ */
+  .ku-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .ku-header-left .label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted);
+  }
+  .ku-header-left .value {
+    font-family: "IBM Plex Serif", serif; font-size: 17px; font-weight: 600;
+  }
+  .ku-sections { display: flex; flex-direction: column; gap: 12px; }
+  .ku-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+  }
+  .ku-section h4 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .ku-content {
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  .ku-content p { margin-bottom: 8px; }
+  .ku-content p:last-child { margin-bottom: 0; }
+  .ku-content code { font-family: "IBM Plex Mono", monospace; background: var(--bg); padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+
+  /* ============ UTIL / FOOTER ============ */
+  .disclaimer {
+    margin-top: 32px;
+    padding: 12px 14px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 11px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+  }
+  .disclaimer strong { color: var(--ink-soft); font-weight: 600; }
+
+  .version-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    margin-left: 8px;
+    border: 1px solid var(--border);
+  }
+
+  /* Responsive — tablet collapse */
+  @media (max-width: 960px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .patient-header { padding: 12px 16px; }
+    .chevron-bar { padding: 0 8px; }
+    .chevron { padding: 12px 18px 12px 14px; font-size: 12px; }
+    .content { padding: 18px; }
+    .profile-grid, .tk-wrap { grid-template-columns: 1fr; }
+    .intake-summary { grid-template-columns: repeat(2, 1fr); }
+    .rx-metrics { gap: 18px; flex-wrap: wrap; }
+  }
+
+  /* Fade-in when stage switches */
+  .stage-panel {
+    animation: fadein 0.24s ease-out;
+  }
+  @keyframes fadein {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ========== SIDEBAR ========== -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">O</div>
+      <div class="logo-text">
+        <strong>Onkora</strong>
+        <span>Clinical Decision Support</span>
+      </div>
+    </div>
+
+    <div class="user-block">
+      <div class="name">Dr. med. Sabine Richter</div>
+      <div class="role">Onkologische Praxis Mitte</div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Patienten
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11H5a2 2 0 0 0-2 2v7h18v-7a2 2 0 0 0-2-2h-4"/><rect x="9" y="3" width="6" height="8" rx="1"/></svg>
+        Studien
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Vorlagen
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Einstellungen
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      Prototyp · v0.9.2
+    </div>
+  </aside>
+
+  <!-- ========== MAIN ========== -->
+  <main class="main">
+
+    <!-- Patient header -->
+    <div class="patient-header">
+      <div class="patient-name">Thomas Meier</div>
+      <div class="patient-meta">
+        <span>M, 65 J.</span>
+        <span class="sep">·</span>
+        <span>Adenokarzinom der Lunge</span>
+        <span class="sep">·</span>
+        <span>cT2b cN2 cM1c</span>
+        <span class="sep">·</span>
+        <span class="chip chip-stage">UICC IVB</span>
+        <span class="sep">·</span>
+        <span>ECOG 1</span>
+      </div>
+      <div class="biomarker-row">
+        <span class="chip chip-pos">PD-L1 60%</span>
+        <span class="chip chip-mut">KRAS G12C</span>
+        <span class="chip chip-wt">STK11 WT</span>
+        <span class="chip chip-wt">KEAP1 WT</span>
+      </div>
+    </div>
+
+    <!-- Chevron bar -->
+    <nav class="chevron-bar" role="tablist" aria-label="Behandlungsphasen">
+      <button class="chevron done" data-stage="1" role="tab">
+        <span class="chevron-check">✓</span>
+        Dokumente
+      </button>
+      <button class="chevron done" data-stage="2" role="tab">
+        <span class="chevron-check">✓</span>
+        Patientenprofil
+      </button>
+      <button class="chevron active" data-stage="3" role="tab" aria-selected="true">
+        <span class="chevron-num">3</span>
+        Therapieempfehlung
+      </button>
+      <button class="chevron" data-stage="4" role="tab">
+        <span class="chevron-num">4</span>
+        Tumorkonferenz
+      </button>
+      <button class="chevron" data-stage="5" role="tab">
+        <span class="chevron-num">5</span>
+        Kostenübernahme
+      </button>
+    </nav>
+
+    <!-- Content -->
+    <div class="content" id="content">
+      <!-- Injected by JS -->
+    </div>
+
+  </main>
+</div>
+
+<script>
+  // ============ STAGE CONTENT ============
+  const stages = {
+
+    // ---------- STAGE 1: DOKUMENTE ----------
+    1: {
+      title: "Dokumente",
+      sub: "Passive Intake · 7 Quellen, 3 Kanäle · Automatische Zuordnung abgeschlossen",
+      render: () => `
+        <div class="stage-panel">
+          <div class="stage-head">
+            <div>
+              <div class="ai-note">Auto-ingestion aktiv</div>
+              <h2 class="stage-title">Dokumente<span class="version-pill">Erstsichtung</span></h2>
+              <p class="stage-sub">Unterlagen werden über KIM, HL7, Fax und Post empfangen. Onkora extrahiert strukturierte Daten und ordnet sie dem richtigen Patientenprofil zu.</p>
+            </div>
+            <div class="stage-actions">
+              <button class="btn">Quelle hinzufügen</button>
+              <button class="btn btn-primary" onclick="switchStage(2)">Weiter zu Patientenprofil →</button>
+            </div>
+          </div>
+          <hr class="rule" />
+
+          <div class="doc-grid">
+            ${docCard("Arztbrief Hausarzt", "fax · 04.04.26", "received", "Eingang 08:14 · 2 Seiten · Dr. Weber, Berlin-Mitte")}
+            ${docCard("Laborbefund", "HL7 · Labor Berlin", "extracted", "Eingang 04.04.26 · CBC, Leber-, Nierenwerte, LDH")}
+            ${docCard("Pathologie", "PDF · Charité", "extracted", "Eingang 05.04.26 · Adeno-CA, TTF-1+, PD-L1 TPS 60%")}
+            ${docCard("Radiologie (CT Thorax/Abdomen)", "PDF · Radiologie Spandau", "extracted", "Eingang 06.04.26 · Staging cT2b cN2 cM1c")}
+            ${docCard("Molekulardiagnostik NGS", "PDF · Molekularlabor", "extracted", "Eingang 09.04.26 · KRAS G12C, STK11 WT")}
+            ${docCard("Krankenkasse Versichertenstatus", "Post · TK", "received", "Eingang 08.04.26 · Gesetzlich versichert, Zusatz")}
+            ${docCard("Voruntersuchungen Hausarzt", "fax · 04.04.26", "waiting", "Ausstehend: Bronchoskopie-Bericht")}
+          </div>
+
+          <div class="intake-summary">
+            <div class="stat">
+              <span class="stat-label">Quellen</span>
+              <span class="stat-value">7</span>
+              <span class="stat-sub">6 empfangen · 1 ausstehend</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Kanäle</span>
+              <span class="stat-value">3</span>
+              <span class="stat-sub">KIM · HL7 · Fax/Post</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Zeit gespart</span>
+              <span class="stat-value">~28 min</span>
+              <span class="stat-sub">vs. manuelle Zusammenstellung</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Bereit für Erstvorstellung</span>
+              <span class="stat-value" style="color: var(--ok);">Ja</span>
+              <span class="stat-sub">Fehlende Unterlagen nicht blockierend</span>
+            </div>
+          </div>
+
+          ${disclaimer()}
+        </div>
+      `
+    },
+
+    // ---------- STAGE 2: PATIENTENPROFIL ----------
+    2: {
+      title: "Patientenprofil",
+      sub: "Strukturiertes Profil · zusammengefügt aus allen Quellen",
+      render: () => `
+        <div class="stage-panel">
+          <div class="stage-head">
+            <div>
+              <div class="ai-note">KI-extrahiert · 14 Felder · 2 offen</div>
+              <h2 class="stage-title">Patientenprofil</h2>
+              <p class="stage-sub">Alle eingegangenen Unterlagen wurden zu einem strukturierten Profil verdichtet. Ärztliche Prüfung erforderlich bevor Therapieempfehlung erzeugt wird.</p>
+            </div>
+            <div class="stage-actions">
+              <button class="btn">Profil bearbeiten</button>
+              <button class="btn btn-primary" onclick="switchStage(3)">Weiter zu Therapieempfehlung →</button>
+            </div>
+          </div>
+          <hr class="rule" />
+
+          <div class="profile-grid">
+            <div class="profile-card">
+              <h3>Diagnose <span class="source">Pathologie, Radiologie</span></h3>
+              <div class="kv-list">
+                ${kv("Tumorentität", "Adenokarzinom der Lunge", true)}
+                ${kv("Lokalisation", "Rechter Oberlappen")}
+                ${kv("TNM", "cT2b cN2 cM1c", true)}
+                ${kv("UICC-Stadium", "IVB", true)}
+                ${kv("Histologie", "TTF-1 positiv")}
+                ${kv("Grading", "G3 (schlecht differenziert)")}
+              </div>
+            </div>
+
+            <div class="profile-card">
+              <h3>Biomarker <span class="source">Molekulardiagnostik</span></h3>
+              <div class="kv-list">
+                ${kv("PD-L1 TPS", "60% (hoch)", true)}
+                ${kv("KRAS", "G12C (Mutation)", true)}
+                ${kv("STK11", "WT")}
+                ${kv("KEAP1", "WT")}
+                ${kv("EGFR", "WT")}
+                ${kv("ALK/ROS1", "negativ")}
+              </div>
+            </div>
+
+            <div class="profile-card">
+              <h3>Allgemeinzustand <span class="source">Arztbrief, Anamnese</span></h3>
+              <div class="kv-list">
+                ${kv("ECOG", "1", true)}
+                ${kv("Alter", "65 Jahre")}
+                ${kv("Geschlecht", "männlich")}
+                ${kv("Größe / Gewicht", "178 cm / 82 kg")}
+                ${kv("Raucheranamnese", "40 py (ex-Raucher)")}
+                ${kv("Familienanamnese", "keine Malignome bekannt")}
+              </div>
+            </div>
+
+            <div class="profile-card">
+              <h3>Komorbiditäten & Medikation <span class="source">Hausarzt, Labor</span></h3>
+              <div class="kv-list">
+                ${kv("Typ 2 Diabetes", "seit 2018 · HbA1c 7.1%", true)}
+                ${kv("Arterielle Hypertonie", "ACE-Hemmer")}
+                ${kv("Nierenfunktion", "eGFR 72 ml/min")}
+                ${kv("Leberfunktion", "im Normbereich")}
+                ${kv("Dauermedikation", "Metformin, Ramipril, ASS 100")}
+                ${kv("Allergien", "keine bekannt")}
+              </div>
+            </div>
+          </div>
+
+          ${disclaimer()}
+        </div>
+      `
+    },
+
+    // ---------- STAGE 3: THERAPIEEMPFEHLUNG ----------
+    3: {
+      title: "Therapieempfehlung",
+      sub: "KI-generiert · Arzt entscheidet",
+      render: () => `
+        <div class="stage-panel">
+          <div class="stage-head">
+            <div>
+              <div class="ai-note">Abgeglichen gegen S3, ESMO, NCCN · 04/2026</div>
+              <h2 class="stage-title">Therapieempfehlung</h2>
+              <p class="stage-sub">Drei Optionen, ausgewählt anhand Biomarkerprofil, Komorbiditäten und aktuellen Leitlinien. Die Entscheidung verbleibt bei der behandelnden Ärztin.</p>
+            </div>
+            <div class="stage-actions">
+              <button class="btn">Als PDF exportieren</button>
+              <button class="btn btn-primary" onclick="switchStage(4)">Weiter zu Tumorkonferenz →</button>
+            </div>
+          </div>
+          <hr class="rule" />
+
+          <!-- Recommended -->
+          <div class="rx-card selected">
+            <div>
+              <span class="rx-tag recommended">Empfohlen</span>
+              <span class="rx-source">S3 / ESMO / NCCN Preferred</span>
+            </div>
+            <div class="rx-head">
+              <div>
+                <div class="rx-title">Pembrolizumab 200 mg i.v. q3w — Monotherapie</div>
+                <p class="rx-rationale">PD-L1 TPS ≥50%, KRAS G12C + STK11 WT profitieren überproportional von Checkpoint-Inhibitor-Monotherapie (KEYNOTE-024). Komorbiditäten verträglich.</p>
+              </div>
+            </div>
+            <div class="rx-metrics">
+              <div class="metric"><span class="metric-label">ORR</span><span class="metric-value">~45%</span></div>
+              <div class="metric"><span class="metric-label">mPFS</span><span class="metric-value">~10.3 Mo.</span></div>
+              <div class="metric"><span class="metric-label">mOS</span><span class="metric-value">~26.3 Mo.</span></div>
+            </div>
+            <div class="rx-actions">
+              <button class="btn">Alternative prüfen</button>
+              <button class="btn btn-primary">Ausgewählt ✓</button>
+            </div>
+          </div>
+
+          <!-- Alternative -->
+          <div class="rx-card">
+            <div>
+              <span class="rx-tag alternative">Alternative</span>
+              <span class="rx-source">S3 / ESMO / NCCN Other Recommended</span>
+            </div>
+            <div class="rx-head">
+              <div>
+                <div class="rx-title">Pembrolizumab + Carboplatin AUC5 + Pemetrexed 500 mg/m²</div>
+                <p class="rx-rationale">Höhere ORR, wenn schnelles Ansprechen nötig (erhöhtes LDH). Carboplatin: AUC5 × (eGFR 72 + 25) = 485 mg.</p>
+              </div>
+            </div>
+            <div class="rx-metrics">
+              <div class="metric"><span class="metric-label">ORR</span><span class="metric-value">~48%</span></div>
+              <div class="metric"><span class="metric-label">mPFS</span><span class="metric-value">~12.0 Mo.</span></div>
+              <div class="metric"><span class="metric-label">mOS</span><span class="metric-value">~22.0 Mo.</span></div>
+            </div>
+            <div class="rx-alert">Dexamethason erhöht Blutzucker — Metformin-Dosis ggf. anpassen (T2DM, HbA1c 7.1%).</div>
+            <div class="rx-alert">eGFR-Monitoring vor jedem Zyklus (Ausgangswert 72 ml/min).</div>
+            <div class="rx-actions">
+              <button class="btn">Auswählen</button>
+            </div>
+          </div>
+
+          <!-- Study -->
+          <div class="rx-card">
+            <div>
+              <span class="rx-tag study">Klinische Studie</span>
+              <span class="rx-source">Investigational · Phase II</span>
+            </div>
+            <div class="rx-head">
+              <div>
+                <div class="rx-title">KRYSTAL-7: Adagrasib + Pembrolizumab (1L KRAS G12C NSCLC)</div>
+                <p class="rx-rationale">Patient erfüllt Einschlusskriterien. Nächstgelegenes Zentrum: Charité Campus Mitte (8 km). Rekrutierung aktiv bis 10/2026.</p>
+              </div>
+            </div>
+            <div class="rx-actions">
+              <button class="btn">Studienprofil ansehen</button>
+              <button class="btn">Überweisung vorbereiten</button>
+            </div>
+          </div>
+
+          ${disclaimer()}
+        </div>
+      `
+    },
+
+    // ---------- STAGE 4: TUMORKONFERENZ ----------
+    4: {
+      title: "Tumorkonferenz",
+      sub: "Anmeldebogen · automatisch vorausgefüllt",
+      render: () => `
+        <div class="stage-panel">
+          <div class="stage-head">
+            <div>
+              <div class="ai-note">Automatisch vorausgefüllt aus Patientenprofil + Therapieempfehlung</div>
+              <h2 class="stage-title">Tumorkonferenz · Anmeldebogen</h2>
+              <p class="stage-sub">Eintrag für die interdisziplinäre Tumorkonferenz am 18.04.26 (Charité Campus Mitte, Lungentumore).</p>
+            </div>
+            <div class="stage-actions">
+              <button class="btn">Bearbeiten</button>
+              <button class="btn btn-primary" onclick="switchStage(5)">Weiter zu Kostenübernahme →</button>
+            </div>
+          </div>
+          <hr class="rule" />
+
+          <div class="tk-wrap">
+            <div class="tk-form">
+              <h3>Anmeldedaten</h3>
+              <div class="form-sub">18.04.2026, 07:30 · Lungentumore · Raum H‑302</div>
+
+              ${tkField("Fall-ID", "TM-2026-0412-ML", false)}
+              ${tkField("Patient", "Thomas Meier, *14.06.1960", false)}
+              ${tkField("Überweiser", "Dr. S. Richter, Onk. Praxis Mitte", false)}
+              ${tkField("Diagnose", "Adenokarzinom der Lunge, cT2b cN2 cM1c, UICC IVB", true)}
+              ${tkField("Biomarker", "PD-L1 TPS 60% · KRAS G12C · STK11 WT · KEAP1 WT · EGFR WT", true)}
+              ${tkField("ECOG / Komorbiditäten", "ECOG 1 · T2DM (HbA1c 7.1%) · aHTN · eGFR 72", true)}
+              ${tkField("Fragestellung an TK", "Bestätigung Erstlinien-Monotherapie Pembrolizumab 200 mg q3w vs. Kombination. Studienoption KRYSTAL-7 diskutieren.", true, true)}
+            </div>
+
+            <div class="tk-panel">
+              <h3>Vorbereitung — alles vorhanden</h3>
+              <div class="tk-checklist">
+                <div class="tk-check">
+                  <span class="tk-check-icon">✓</span>
+                  <div class="tk-check-text">
+                    <strong>CT Thorax/Abdomen</strong>
+                    <span>06.04.26 · im PACS verlinkt</span>
+                  </div>
+                </div>
+                <div class="tk-check">
+                  <span class="tk-check-icon">✓</span>
+                  <div class="tk-check-text">
+                    <strong>Pathologie-Befund</strong>
+                    <span>Charité · TTF-1+, PD-L1 TPS 60%</span>
+                  </div>
+                </div>
+                <div class="tk-check">
+                  <span class="tk-check-icon">✓</span>
+                  <div class="tk-check-text">
+                    <strong>NGS-Report</strong>
+                    <span>KRAS G12C · STK11/KEAP1 WT · EGFR WT</span>
+                  </div>
+                </div>
+                <div class="tk-check">
+                  <span class="tk-check-icon">✓</span>
+                  <div class="tk-check-text">
+                    <strong>Leitlinien-Abgleich</strong>
+                    <span>S3 NSCLC v3.2 · ESMO 2025 · NCCN 3.2026</span>
+                  </div>
+                </div>
+                <div class="tk-check">
+                  <span class="tk-check-icon">✓</span>
+                  <div class="tk-check-text">
+                    <strong>Studienoption dokumentiert</strong>
+                    <span>KRYSTAL-7 Einschluss geprüft</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${disclaimer()}
+        </div>
+      `
+    },
+
+    // ---------- STAGE 5: KOSTENÜBERNAHME ----------
+    5: {
+      title: "Kostenübernahme",
+      sub: "Antrag an Krankenkasse · vorbereitet",
+      render: () => `
+        <div class="stage-panel">
+          <div class="stage-head">
+            <div>
+              <div class="ai-note">Antrag aus Patientenprofil + Therapieentscheidung generiert</div>
+              <h2 class="stage-title">Kostenübernahme</h2>
+              <p class="stage-sub">Antrag auf Kostenübernahme für Pembrolizumab 200 mg i.v. q3w an die Techniker Krankenkasse. Alle Nachweise beigefügt.</p>
+            </div>
+            <div class="stage-actions">
+              <button class="btn">Als PDF exportieren</button>
+              <button class="btn btn-primary">An TK übermitteln →</button>
+            </div>
+          </div>
+          <hr class="rule" />
+
+          <div class="ku-header">
+            <div class="ku-header-left">
+              <div class="label">Versicherte:r</div>
+              <div class="value">Thomas Meier · TK · KVNR 1234567890</div>
+            </div>
+            <div class="ku-header-left">
+              <div class="label">Antragsart</div>
+              <div class="value">Erstantrag · Antineoplastische Systemtherapie</div>
+            </div>
+            <div class="ku-header-left">
+              <div class="label">Geschätzte Therapiekosten / Zyklus</div>
+              <div class="value">€ 5.840</div>
+            </div>
+          </div>
+
+          <div class="ku-sections">
+            <div class="ku-section">
+              <h4>Indikation</h4>
+              <div class="ku-content">
+                <p>Metastasiertes Adenokarzinom der Lunge, <code>cT2b cN2 cM1c</code>, UICC-Stadium IVB, Erstdiagnose 05.04.2026. ECOG 1. Tumorbiomarker: <code>PD-L1 TPS 60%</code>, <code>KRAS G12C</code>, <code>STK11 WT</code>, <code>KEAP1 WT</code>, <code>EGFR WT</code>.</p>
+              </div>
+            </div>
+
+            <div class="ku-section">
+              <h4>Beantragte Therapie</h4>
+              <div class="ku-content">
+                <p><strong>Pembrolizumab 200 mg i.v. alle 3 Wochen</strong> als Monotherapie, geplante Dauer 24 Monate oder bis Progress / inakzeptable Toxizität. Erste Gabe vorgesehen für 25.04.2026 nach Bestätigung durch die interdisziplinäre Tumorkonferenz (18.04.2026).</p>
+              </div>
+            </div>
+
+            <div class="ku-section">
+              <h4>Leitlinienkonformität</h4>
+              <div class="ku-content">
+                <p>Die beantragte Therapie entspricht den aktuellen Empfehlungen der <strong>S3-Leitlinie NSCLC v3.2</strong>, <strong>ESMO Clinical Practice Guidelines 2025</strong> und den <strong>NCCN Guidelines NSCLC 3.2026</strong> als präferierte Erstlinientherapie bei PD-L1 TPS ≥50% ohne treibende Mutation im EGFR/ALK/ROS1-Bereich. Evidenzgrad I (KEYNOTE-024, Reck et al.).</p>
+              </div>
+            </div>
+
+            <div class="ku-section">
+              <h4>Beigefügte Nachweise</h4>
+              <div class="ku-content">
+                <p>· Histologie-Befund Charité (05.04.2026) · NGS-Report Molekularlabor (09.04.2026) · CT Thorax/Abdomen (06.04.2026) · PD-L1 Immunhistochemie · Laborwerte (eGFR, Leber, CBC) · Protokoll der Tumorkonferenz vom 18.04.2026 (folgt).</p>
+              </div>
+            </div>
+          </div>
+
+          ${disclaimer()}
+        </div>
+      `
+    }
+  };
+
+  // ============ HELPERS ============
+  function docCard(type, source, status, time) {
+    const label = { received: "Empfangen", extracted: "Extrahiert", waiting: "Ausstehend" }[status];
+    const pending = status === "waiting" ? " pending" : "";
+    return `
+      <div class="doc-card${pending}">
+        <div class="doc-head">
+          <div class="doc-type">${type}</div>
+          <span class="doc-status ${status}">${label}</span>
+        </div>
+        <div class="doc-source">${source}</div>
+        <div class="doc-time">${time}</div>
+      </div>
+    `;
+  }
+
+  function kv(k, v, emph = false) {
+    return `<div class="kv-row${emph ? " ai-extracted" : ""}"><span class="kv-key">${k}</span><span class="kv-val">${v}</span></div>`;
+  }
+
+  function tkField(label, value, ai = false, long = false) {
+    const cls = ["tk-value", ai ? "ai" : "", long ? "long" : ""].filter(Boolean).join(" ");
+    return `<div class="tk-field"><span class="tk-label">${label}</span><span class="${cls}">${value}</span></div>`;
+  }
+
+  function disclaimer() {
+    return `
+      <div class="disclaimer">
+        <strong>Prototyp-Hinweis.</strong> Onkora ist eine nicht-klinische Demo-Oberfläche. Alle Patienten-, Therapie- und Studiendaten sind fiktiv. Diese Darstellung ersetzt keine ärztliche Entscheidung und ist kein Medizinprodukt.
+      </div>
+    `;
+  }
+
+  // ============ STAGE SWITCHING ============
+  function switchStage(stage) {
+    const content = document.getElementById("content");
+    content.innerHTML = stages[stage].render();
+
+    document.querySelectorAll(".chevron").forEach(btn => {
+      const s = Number(btn.dataset.stage);
+      btn.classList.remove("active", "done");
+      btn.setAttribute("aria-selected", "false");
+      if (s < stage) {
+        btn.classList.add("done");
+        btn.querySelector(".chevron-num, .chevron-check").outerHTML = `<span class="chevron-check">✓</span>`;
+      } else if (s === stage) {
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        btn.querySelector(".chevron-num, .chevron-check").outerHTML = `<span class="chevron-num">${s}</span>`;
+      } else {
+        btn.querySelector(".chevron-num, .chevron-check").outerHTML = `<span class="chevron-num">${s}</span>`;
+      }
+    });
+
+    content.scrollTop = 0;
+  }
+
+  document.querySelectorAll(".chevron").forEach(btn => {
+    btn.addEventListener("click", () => switchStage(Number(btn.dataset.stage)));
+  });
+
+  // Initial render — stage 3, matching the deck slide 6
+  switchStage(3);
+</script>
+
+</body>
+</html>
